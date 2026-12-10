@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://ywwfq2ucrgyr"]
+
+[ext_resource type="ArrayMesh" uid="uid://b7rlih054uegn" path="res://slots.obj" id="2_6jo3i"]
+[ext_resource type="Script" uid="uid://b5vcmd3ixvao5" path="res://targetable.gd" id="3_cafxe"]
+[ext_resource type="PackedScene" uid="uid://brlh7cb8xryuw" path="res://tentacle.tscn" id="3_r3o4f"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uql1o"]
+size = Vector3(100, 0.3, 100)
+
+[sub_resource type="BoxMesh" id="BoxMesh_r3uxt"]
+size = Vector3(100, 0.1, 100)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xhu3m"]
+size = Vector3(3.2056885, 5.3312683, 1.7698975)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_r3uxt"]
+size = Vector3(3.203186, 2.006958, 1.3428955)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_r3uxt"]
+height = 0.040405273
+radius = 0.22998047
+
+[node name="Node3D" type="Node3D" unique_id=42448011]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=556137199]
+transform = Transform3D(1, 0, 0, 0, 0.89259887, 0.45085174, 0, -0.45085174, 0.89259887, 0, 5.417402, 14.045795)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1042545571]
+transform = Transform3D(1, 0, 0, 0, 0.975225, 0.22121546, 0, -0.22121546, 0.975225, 0, 1.466017, 3.3931818)
+
+[node name="Plane" type="StaticBody3D" parent="." unique_id=1206547943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Plane" unique_id=1820178338]
+shape = SubResource("BoxShape3D_uql1o")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Plane" unique_id=414772649]
+mesh = SubResource("BoxMesh_r3uxt")
+
+[node name="Slots" type="MeshInstance3D" parent="." unique_id=547815128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5916662, -0.6551763)
+mesh = ExtResource("2_6jo3i")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Slots" unique_id=1038432033]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Slots/StaticBody3D" unique_id=384192029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0016479492, 2.6649017, -0.4944458)
+shape = SubResource("BoxShape3D_xhu3m")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Slots/StaticBody3D" unique_id=1853026477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00088500977, 1.0029907, 1.0192261)
+shape = SubResource("BoxShape3D_r3uxt")
+
+[node name="Button" type="StaticBody3D" parent="Slots" unique_id=477276052]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33486974, 1.988832, 1.1348023)
+collision_layer = 5
+collision_mask = 5
+script = ExtResource("3_cafxe")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Slots/Button" unique_id=111968607]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.012517154, 0.03387451, -0.013045311)
+shape = SubResource("CylinderShape3D_r3uxt")
+
+[node name="tentacle" parent="." unique_id=1834438062 instance=ExtResource("3_r3o4f")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -0.8980379, 1.7818117)
