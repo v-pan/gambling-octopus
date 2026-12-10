@@ -4,15 +4,15 @@ extends Node3D
 @export var damping: float = 10.0
 @export var max_force: float = 800.0
 
+
 @onready var sim: PhysicalBoneSimulator3D = $Armature/Skeleton3D/PhysicalBoneSimulator3D
 var tip_bone: PhysicalBone3D
+var marker: MeshInstance3D
 
 var _tentacle_rids: Array[RID] = []
 
-var marker: MeshInstance3D
 
 func _get_tentacle_rids() -> Array[RID]:
-	print("exclude count: ", _tentacle_rids.size())
 	if _tentacle_rids:
 		return _tentacle_rids
 	
@@ -24,7 +24,30 @@ func _get_tentacle_rids() -> Array[RID]:
 	_tentacle_rids = rids
 	return _tentacle_rids
 
-func get_mouse_world_target():
+
+## @return The result of [method PhysicsDirectSpaceState3D.intersect_ray]
+func _raycast_targetable(ray_origin: Vector3, ray_end: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end, 1 << 2)
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	query.exclude = _get_tentacle_rids()
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	
+	return hit
+
+
+## Raycast to a plane [param distance] away from the [param camera].[br]
+## @return The [Vector3] position of the hit, or [code]null[/code].
+func _raycast_plane(camera: Camera3D, ray_origin: Vector3, ray_dir: Vector3, distance: float) -> Variant:
+	var plane_normal := camera.global_transform.basis.z # camera faces to -z
+	var plane_point := camera.global_position - plane_normal * distance  # distance in front
+	var target_plane := Plane(plane_normal, plane_normal.dot(plane_point))	
+	var plane_hit = target_plane.intersects_ray(ray_origin, ray_dir)
+	
+	return plane_hit
+
+
+func _raycast() -> RayCastHit:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return null
@@ -34,27 +57,19 @@ func get_mouse_world_target():
 	var ray_dir = camera.project_ray_normal(mouse_pos)
 	
 	var max_distance: float = 500.0
-	var query_end: Vector3 = ray_origin + ray_dir * max_distance
-	var query := PhysicsRayQueryParameters3D.create(ray_origin, query_end, 1 << 2)
-	query.collide_with_bodies = true
-	query.exclude = _get_tentacle_rids()
-	var interactable_hit := get_world_3d().direct_space_state.intersect_ray(query)
-
-	if not interactable_hit.is_empty():
-		print("interactable hit!")
-		#print("collider=", interactable_hit.collider, " class=", interactable_hit.collider.get_class(), " position=", interactable_hit.position, " distance=", ray_origin.distance_to(interactable_hit.position))
-		#interactable_hit.collider
-		
-		return interactable_hit.position
+	var ray_end: Vector3 = ray_origin + ray_dir * max_distance
+	
+	var targetable_hit := _raycast_targetable(ray_origin, ray_end)
+	if not targetable_hit.is_empty():
+		return RayCastHit.from_targetable_hit(targetable_hit)
 
 	# if there's no interactable, go for the default plane
-	var distance := 4.0
-	var plane_normal := camera.global_transform.basis.z # camera faces to -z
-	var plane_point := camera.global_position - plane_normal * distance  # distance in front
-	var target_plane := Plane(plane_normal, plane_normal.dot(plane_point))	
-	var plane_hit = target_plane.intersects_ray(ray_origin, ray_dir)
-
-	return plane_hit  # null if the ray is parallel to the plane
+	var plane_hit: Vector3 = _raycast_plane(camera, ray_origin, ray_dir, 4.0)
+	
+	if plane_hit == null:
+		return RayCastHit.none()
+	
+	return RayCastHit.from_plane_hit(plane_hit)
 
 
 # Called when the node enters the scene tree for the first time.
@@ -81,13 +96,19 @@ func _ready() -> void:
 	var root_bone: PhysicalBone3D = sim.get_child(0)
 	PhysicsServer3D.body_set_mode(root_bone.get_rid(), PhysicsServer3D.BODY_MODE_STATIC)
 
+
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _physics_process(delta: float) -> void:
-	var target = get_mouse_world_target()
-	if target == null or not tip_bone:
+	if not tip_bone:
 		return
 	
-	marker.global_position = target
+	var hit := _raycast()
+	if hit.is_not_valid():
+		return
+	
+	var target = hit.position
+	
+	marker.position = target
 	
 	var displacement = target - tip_bone.global_position
 	var spring_force = displacement * stiffness
